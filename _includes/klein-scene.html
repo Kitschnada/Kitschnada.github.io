@@ -1,0 +1,35 @@
+<div class="sculpture" data-mode="glass">
+  <div class="visual-stage" data-visual-stage>
+    <div class="orbit" aria-hidden="true"><i></i><i></i></div>
+    <span class="sun-disc" aria-hidden="true"></span>
+    <img class="scene-fallback" alt="克莱因瓶 / Klein bottle" src="{{ '/assets/art/klein.webp' | relative_url }}" width="900" height="900" loading="lazy" decoding="async" fetchpriority="low">
+    <canvas id="hero-canvas" tabindex="0" role="img" aria-label="交互式克莱因瓶 / Interactive Klein bottle" aria-describedby="scene-help"></canvas>
+    <button class="sun-button js-only" type="button" data-sun aria-label="切换光色 / Change lighting"></button>
+    <span class="sr-only" id="scene-help">{% include garden-text.html zh="拖动或用方向键旋转，加减键缩放，空格暂停，回车切换材质，Home 恢复朱砂红琉璃和初始视角。放大后可双指缩放。" en="Drag or use arrows to rotate. Plus and minus zoom, Space pauses, Enter changes material, Home restores the vermilion glass and original view. Pinch to zoom in the expanded view." %}</span>
+    <span class="drag-hint js-only" aria-hidden="true">
+      <svg viewBox="0 0 30 16"><path d="M6 5C-.5 7 0 11 9 12.5c9 1.5 19-1 19-4.5 0-2-4-4-10-4M21 1l-3 3 3 3"/></svg>
+      {% include garden-text.html zh="拖动旋转" en="Drag to rotate" %}
+    </span>
+  </div>
+  <div class="scene-toolbar js-only" role="group" aria-label="克莱因瓶 / Klein bottle">
+    <button type="button" data-material="glass" aria-pressed="true" aria-label="琉璃 / Glass" data-zh="琉璃" data-en="Glass"><span class="material-orb"></span></button>
+    <button type="button" data-material="mesh" aria-pressed="false" aria-label="网格 / Mesh" data-zh="网格" data-en="Mesh"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5q7 3 14 0M5 17.5q7-3 14 0"/></svg></button>
+    <button type="button" data-material="points" aria-pressed="false" aria-label="点云 / Points" data-zh="点云" data-en="Points"><svg viewBox="0 0 24 24" class="dot-icon"><path d="M12 3h.1M6 5h.1M18 5h.1M3 10h.1M9 9h.1M15 9h.1M21 10h.1M4 16h.1M12 15h.1M20 16h.1M8 20h.1M16 20h.1"/></svg></button>
+    <span class="toolbar-divider"></span>
+    <button type="button" data-slice aria-label="剖切 / Section" aria-expanded="false" aria-controls="slice-control" data-zh="剖切" data-en="Section"><svg viewBox="0 0 24 24"><path d="M10 3 3 7v10l7 4V3Zm4 0 7 4v10l-7 4V3ZM3 7l7 4m4 0 7-4"/></svg></button>
+    <button id="motion-toggle" type="button" aria-pressed="true" aria-label="暂停 / Pause">
+      <svg class="pause-icon" viewBox="0 0 24 24"><path d="M8.5 5v14M15.5 5v14" stroke-width="2.5"/></svg>
+      <svg class="play-icon" viewBox="0 0 24 24"><path d="M7 4v16l13-8Z"/></svg>
+    </button>
+    <button type="button" data-scene-reset aria-label="复位 / Reset" data-zh="复位至朱砂红琉璃" data-en="Reset to vermilion glass"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.2 7M4 4v6h6"/></svg></button>
+    <button type="button" data-expand aria-haspopup="dialog" aria-label="放大 / Expand"><svg class="expand-icon" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg><svg class="close-icon" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+    <div id="slice-control" hidden>
+      <label for="cut-plane">{% include garden-text.html zh="切面" en="Section" %}</label>
+      <input id="cut-plane" type="range" min="-96" max="100" value="0" aria-label="切面 / Section">
+    </div>
+  </div>
+  <div class="zoom-tools">
+    <button type="button" data-zoom="1" aria-label="放大 / Zoom in">+</button>
+    <button type="button" data-zoom="-1" aria-label="缩小 / Zoom out">−</button>
+  </div>
+</div>

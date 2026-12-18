@@ -2,6 +2,9 @@ main:
   - title: 首页
     title_en: Home
     url: /home/
+  - title: 论文
+    title_en: Papers
+    url: /publications/
   - title: 文章
     title_en: Articles
     url: /blogs/

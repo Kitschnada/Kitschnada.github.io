@@ -3,7 +3,11 @@ layout: default
 ---
 <article class="reading-page" itemscope itemtype="https://schema.org/CreativeWork">
   <header class="reading-header">
+    {% if page.collection == 'publications' %}
+    <a class="text-link reading-back" href="{{ '/publications/' | relative_url }}">← {% include garden-text.html zh="论文" en="Papers" %}</a>
+    {% else %}
     <a class="text-link reading-back" href="{{ '/blogs/' | relative_url }}">← {% include garden-text.html zh="文章" en="Articles" %}</a>
+    {% endif %}
     <p class="eyebrow">{% if page.collection == "publications" %}Academic / Research paper{% elsif page.channel == "academic" %}Academic / Notes{% elsif page.collection == "teaching" %}Journal / Study{% elsif page.collection == "talks" %}Journal / Sharing{% elsif page.collection == "posts" %}Life / Journal{% else %}Notes{% endif %}</p>
     {% assign heading = site.data.page_titles[page.url] %}
     <h1 itemprop="headline">{% if heading %}{% include garden-text.html zh=heading.zh en=heading.en %}{% else %}{{ page.title }}{% endif %}</h1>
@@ -13,6 +17,7 @@ layout: default
     {% if page.collection == "publications" %}<div class="paper-links">{% include garden-paper-links.html item=page %}</div>{% endif %}
   </header>
   <div class="reading-body prose" lang="{{ page.lang | default: 'zh-CN' }}" itemprop="text">
+    {% if page.collection == "publications" %}<h2 class="abstract-title">Abstract</h2>{% endif %}
     {{ content }}
     {% if page.citation %}<blockquote class="citation">{{ page.citation }}</blockquote>{% endif %}
     {% if page.link %}<p><a class="text-link" href="{{ page.link }}">{% include garden-text.html zh="访问相关链接" en="Visit related link" %} ↗</a></p>{% endif %}

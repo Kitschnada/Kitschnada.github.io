@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#08080b"/><path d="M13 44V23h6v3c3-5 10-5 13 0 4-5 13-5 15 1v17h-6V30c0-5-7-5-7 0v14h-6V30c0-5-9-5-9 0v14z" fill="#ededf0"/><circle cx="52" cy="42" r="4" fill="#a68aff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="#ff5748">
+  <title>Muqing Liu · MQ</title>
+  <path id="peaks" d="M3.91 31.75A21 21 0 1 1 42.09 31.75L31.7 11.19 23 23.8 14.3 11.19ZM6.7 36.24L14.3 21.19 29.36 43.02A21 21 0 0 1 6.7 36.24Z"/>
+  <path id="tail" d="M25.6 30.03 36.61 46H45.01L29.8 23.94Z"/>
+</svg>

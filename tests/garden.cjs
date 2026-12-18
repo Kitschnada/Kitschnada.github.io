@@ -13,7 +13,7 @@ const selectedCheck = (process.env.GARDEN_CHECK || '').toLowerCase();
 fs.mkdirSync(artifacts, { recursive: true });
 const passed = [], failures = [], mounts = new Map();
 let browser, origin;
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.xml': 'application/xml', '.json': 'application/json' };
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.xml': 'application/xml', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   const requestURL = new URL(req.url, 'http://localhost');
   const pathname = decodeURIComponent(requestURL.pathname);
@@ -57,11 +57,7 @@ async function noOverflow(page) {
 }
 async function setTheme(page, value) {
   if (await page.getAttribute('html', 'data-theme') !== value) {
-    const toggle = page.locator('#theme-toggle');
-    const openedMenu = !(await toggle.isVisible());
-    if (openedMenu) await page.locator('.corner-nav > summary').click();
-    await toggle.click();
-    if (openedMenu) await page.locator('.corner-nav > summary').click();
+    await page.locator('#theme-toggle').click();
   }
   assert.equal(await page.getAttribute('html', 'data-theme'), value);
 }
@@ -74,7 +70,7 @@ function localResourcePaths(html) { return [...html.matchAll(/(?:href|src)="([^"
   browser = await chromium.launch({ headless: true, executablePath: process.env.GARDEN_CHROMIUM || undefined, args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
   await check('Public routes, local resources, legacy redirects and 404', async () => {
-    const routes = ['/', '/home/', '/profile/', '/blogs/life/', '/blogs/academic/', '/blogs/', '/slug/', '/publications/', '/publication/2026-02-27-FlexLoRA/', '/portfolio/', '/cv/', '/blogs/sharing/', '/blogs/study/', '/tags/', '/categories/', '/404.html'];
+    const routes = ['/', '/home/', '/profile/', '/blogs/life/', '/blogs/academic/', '/blogs/', '/slug/', '/publications/', '/publication/2026-10-10-PGSB/', '/publication/2026-02-27-FlexLoRA/', '/publication/2025-05-29-Weight-Spectra/', '/portfolio/', '/cv/', '/blogs/sharing/', '/blogs/study/', '/tags/', '/categories/', '/404.html'];
     const resources = new Set();
     for (const route of routes) {
       const response = await fetch(origin + route); assert.equal(response.status, 200, route);
@@ -140,8 +136,14 @@ function localResourcePaths(html) { return [...html.matchAll(/(?:href|src)="([^"
     page.on('pageerror', error => errors.push(error.message));
     for (const route of ['/', '/home/']) {
       await page.goto(origin + route); await ready(page);
-      assert.ok((await page.locator('#hero-name').innerText()).replace(/\s+/g, ' ').includes('Liu Muqing'));
+      assert.ok((await page.locator('#hero-name').textContent()).replace(/\s+/g, ' ').includes('Liu Muqing'));
       assert.ok((await page.locator('.cinematic-hero').innerText()).includes('刘穆清'));
+      assert.equal(await page.locator('.native-name').innerText(),'刘穆清');
+      assert.equal(await page.locator('[data-seal], .seal').count(),0);
+      const mark = page.locator('.site-signature .mq-mark');
+      assert.ok(await mark.evaluate(svg=>svg.getBBox().width>40),'MQ logo rendered');
+      assert.equal(await mark.locator('use').first().evaluate(el=>el.href.baseVal.split('#')[0]),
+        await page.locator('link[rel=icon]').getAttribute('href'));
       assert.ok(await page.locator('#recent-entries .journal-entry').count() > 0);
       assert.ok(await page.locator('#recent-entries .journal-entry').count() <= 3);
       assert.ok(await page.locator("#selected-work a[href*='FlexLoRA']").count());
@@ -149,10 +151,47 @@ function localResourcePaths(html) { return [...html.matchAll(/(?:href|src)="([^"
       assert.ok(await page.locator("#contact a[href='mailto:liumq04@163.com']").isVisible());
       assert.equal(await page.locator('.moon-door, #hero-poem, #poem-library').count(), 0);
     }
-    await page.locator("#recent-entries h3 a[href*='FlexLoRA']").click();
+    await page.locator("#selected-work .paper-list h3 a[href*='FlexLoRA']").click();
     assert.ok((await page.locator('h1').innerText()).includes('FlexLoRA'));
     assert.ok(await page.locator('.reading-body').isVisible());
     assert.deepEqual(errors, []); await context.close();
+  });
+
+  await check('Papers: chronology, bylines, links, search and unmodified abstracts', async () => {
+    const {page,context} = await pageIn();
+    const papers = ['2026-10-10-PGSB','2026-02-27-FlexLoRA','2025-05-29-Weight-Spectra'];
+    const urls = papers.map(p => '/publication/' + p + '/');
+    for (const route of ['/', '/home/', '/blogs/', '/blogs/academic/', '/publications/', '/cv/', '/collection-archive/']) {
+      await page.goto(origin+route);
+      const order = await page.locator('main .journal-entry h3 a[href^="/publication/"]').evaluateAll(links => links.map(l=>l.pathname));
+      assert.deepEqual(order, urls, route);
+    }
+    // SHA-256 of the arXiv v1 abstracts after whitespace normalization,
+    // with arXiv's link placeholder expanded to the code URL.
+    for (const [index,id,authors,digest] of [
+      [0, '2610.14558', 4, '16dde3b073122babc917772171d1843500886b8da3a903e81b43ef5142544d99'],
+      [2, '2505.23099', 8, '99bb93e9d2cba8e2ffb49d9edef904d25064050b4a64b2da59152f0d04bcad00']
+    ]) {
+      await page.goto(origin+urls[index]);
+      assert.equal(await page.locator('.archive__meta .author-highlight').innerText(), 'Muqing Liu');
+      assert.equal((await page.locator('.archive__meta').innerText()).split(',').length,authors);
+      assert.equal(await page.locator('a[href="https://arxiv.org/abs/'+id+'"]').count(),1);
+      assert.equal(await page.locator('a[href="https://arxiv.org/bibtex/'+id+'"]').count(),1);
+      const body = (await page.locator('.reading-body p').innerText()).replace(/\s+/g,' ').trim();
+      assert.equal(require('node:crypto').createHash('sha256').update(body).digest('hex'),digest);
+    }
+    await page.goto(origin+'/publications/');
+    for (const entry of await page.locator('.paper-entry').all()) {
+      await entry.locator('summary').click();
+      assert.ok(await entry.locator('.entry-excerpt').isVisible());
+      assert.ok(await entry.locator('.paper-links a').first().isVisible());
+    }
+    await page.keyboard.press('Control+k');
+    for (const [query,i] of [['NeurIPS',0],['ICLR',1],['Wenbo Su',2]]) {
+      await page.locator('#quick-search').fill(query);
+      assert.equal(await page.locator('[data-search-link]:visible').getAttribute('href'),urls[i]);
+    }
+    await context.close();
   });
 
   await check('Dark default, language/theme memory and email copy', async () => {
@@ -183,12 +222,16 @@ function localResourcePaths(html) { return [...html.matchAll(/(?:href|src)="([^"
         try {
           await page.goto(origin); await setTheme(page, palette); await ready(page);
           for (const id of ['selected-work', 'recent-entries', 'contact']) await page.locator('#' + id).scrollIntoViewIfNeeded();
+          if (palette === 'dark') {
+            await page.locator('.contact-art').waitFor({ state:'visible' });
+            await page.locator('.contact-art').evaluate(img=>img.decode());
+          }
           await page.evaluate(() => window.scrollTo(0, 0)); await noOverflow(page);
           await page.screenshot({ path: path.join(artifacts, 'home-' + width + '-' + palette + '.png'), fullPage: true, animations: 'disabled' });
         } finally { await context.close(); }
       }
     }
-    for (const [slug, route] of [['profile', '/profile/'], ['blogs', '/blogs/'], ['paper', '/publication/2026-02-27-FlexLoRA/'], ['works', '/portfolio/'], ['cv', '/cv/'], ['empty', '/blogs/sharing/'], ['404', '/404.html']]) {
+    for (const [slug, route] of [['profile', '/profile/'], ['blogs', '/blogs/'], ['papers', '/publications/'], ['paper', '/publication/2026-02-27-FlexLoRA/'], ['pgsb','/publication/2026-10-10-PGSB/'], ['spectra','/publication/2025-05-29-Weight-Spectra/'], ['works', '/portfolio/'], ['cv', '/cv/'], ['empty', '/blogs/sharing/'], ['404', '/404.html']]) {
       for (const width of [1440, 390]) {
         const { page, context } = await pageIn({ viewport: { width, height: 1000 } });
         try {
@@ -199,17 +242,17 @@ function localResourcePaths(html) { return [...html.matchAll(/(?:href|src)="([^"
     }
   });
 
-  await check('Mobile ring navigation, Escape, keyboard skip link and article categories', async () => {
+  await check('Mobile navigation, Escape, keyboard skip link and article categories', async () => {
     const { page, context } = await pageIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); await page.goto(origin);
-    const toggle = page.locator('[data-ring-toggle]');
-    assert.equal(await page.locator('.site-header, .mobius-nav-art, .dock-link').count(), 0);
-    assert.equal(await page.locator('.ring-nav .ring-part').count(), 5);
+    const toggle = page.locator('.menu-toggle');
+    assert.equal(await page.locator('.site-header').count(), 1);
+    assert.equal(await page.locator('#garden-nav a').count(), 6);
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
     await toggle.click(); assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
     await page.keyboard.press('Escape');
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
     assert.equal(await toggle.evaluate(el => document.activeElement === el), true);
-    await toggle.click(); await page.locator(".ring-nav a[href$='/blogs/']").click();
+    await toggle.click(); await page.locator("#garden-nav a[href$='/blogs/']").click();
     assert.equal(new URL(page.url()).pathname, '/blogs/');
     await page.locator(".blog-index a[href$='/blogs/life/']").click();
     assert.equal(new URL(page.url()).pathname, '/blogs/life/');
@@ -250,7 +293,7 @@ function localResourcePaths(html) { return [...html.matchAll(/(?:href|src)="([^"
     assert.ok((await page.locator('h1').innerText()).includes('FlexLoRA')); await context.close();
   });
 
-  await check('WebGL scene, palettes, pause, drag rotation and reset', async () => {
+  await check('WebGL Klein bottle, materials, pause, drag rotation and reset', async () => {
     const { page, context } = await pageIn({ reducedMotion: 'no-preference' }); const errors = [];
     page.on('pageerror', error => errors.push(error.message)); await page.goto(origin);
     await page.waitForFunction(() => document.querySelector('[data-visual-stage]').dataset.renderer === 'webgl');
@@ -268,12 +311,12 @@ function localResourcePaths(html) { return [...html.matchAll(/(?:href|src)="([^"
       fs.writeFileSync(path.join(artifacts, 'pause-after.png'), stillAgain);
     }
     assert.ok(still.equals(stillAgain), 'Paused canvas should remain still');
-    for (const palette of ['blue', 'silver', 'violet']) {
+    for (const palette of ['mesh', 'points', 'glass']) {
       const beforePalette = await canvas.screenshot({ animations: 'disabled' });
-      await page.locator("button[data-palette='" + palette + "']").click();
-      assert.equal(await page.getAttribute("button[data-palette='" + palette + "']", 'aria-pressed'), 'true');
-      assert.equal(await page.locator("button[data-palette][aria-pressed='true']").count(), 1);
-      assert.ok(!beforePalette.equals(await canvas.screenshot({ animations: 'disabled' })), 'Palette change should be visible');
+      await page.locator("button[data-material='" + palette + "']").click();
+      assert.equal(await page.getAttribute("button[data-material='" + palette + "']", 'aria-pressed'), 'true');
+      assert.equal(await page.locator("button[data-material][aria-pressed='true']").count(), 1);
+      assert.ok(!beforePalette.equals(await canvas.screenshot({ animations: 'disabled' })), 'Material change should be visible');
     }
     const before = await canvas.screenshot({ animations: 'disabled' }), bounds = await page.locator('[data-visual-stage]').boundingBox();
     await page.mouse.move(bounds.x + bounds.width * .45, bounds.y + bounds.height * .5); await page.mouse.down();
@@ -290,14 +333,14 @@ function localResourcePaths(html) { return [...html.matchAll(/(?:href|src)="([^"
 
   await check('No JavaScript retains static scene, identity, content, navigation and contact', async () => {
     const { page, context } = await pageIn({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } }); await page.goto(origin);
-    assert.ok((await page.locator('#hero-name').innerText()).replace(/\s+/g, ' ').includes('Liu Muqing'));
+    assert.ok((await page.locator('#hero-name').textContent()).replace(/\s+/g, ' ').includes('Liu Muqing'));
     assert.equal(await page.locator('.scene-fallback').isVisible(), true);
-    assert.equal(await page.locator('.ring-nav').isVisible(), true);
+    assert.equal(await page.locator('#garden-nav').isVisible(), true);
     assert.equal(await page.locator('#theme-toggle').isVisible(), false);
     assert.ok(await page.locator('#selected-work a[href]').count());
     assert.ok(await page.locator('#recent-entries .journal-entry a').count() > 0);
     assert.equal(await page.locator("#contact a[href^='mailto:']").isVisible(), true); await noOverflow(page);
-    await page.locator(".ring-nav a[href$='/blogs/']").click();
+    await page.locator("#garden-nav a[href$='/blogs/']").click();
     assert.equal(new URL(page.url()).pathname, '/blogs/'); await context.close();
   });
 
@@ -338,14 +381,18 @@ function localResourcePaths(html) { return [...html.matchAll(/(?:href|src)="([^"
         }
       }, failureMode);
       const errors = []; page.on('pageerror', error => errors.push(error.message)); await page.goto(origin);
-      assert.equal(await page.locator('.scene-fallback').isVisible(), true, failureMode);
-      assert.equal(await page.locator('#motion-toggle').isDisabled(), true, failureMode);
-      assert.equal(await page.locator('[data-scene-reset]').isDisabled(), true, failureMode);
-      assert.equal(await page.locator('.drag-hint').isVisible(), false, failureMode);
+      assert.equal(await page.getAttribute('[data-visual-stage]', 'data-renderer'), 'canvas', failureMode);
+      assert.equal(await page.locator('#hero-canvas').isVisible(), true, failureMode);
+      await page.locator('#motion-toggle').click();
       assert.equal(await page.getAttribute('html', 'data-motion'), 'paused', failureMode);
-      assert.equal(await page.locator('[data-visual-stage]').evaluate(el => getComputedStyle(el).cursor), 'default', failureMode);
-      await page.locator("button[data-palette='blue']").click();
-      assert.equal(await page.getAttribute("button[data-palette='blue']", 'aria-pressed'), 'true');
+      const fallback = await page.locator('#hero-canvas').screenshot();
+      await page.locator("button[data-material='points']").click();
+      assert.equal(await page.getAttribute("button[data-material='points']", 'aria-pressed'), 'true');
+      assert.ok(!fallback.equals(await page.locator('#hero-canvas').screenshot()));
+      await page.locator('[data-sun]').click();
+      await page.locator('[data-scene-reset]').click();
+      assert.equal(await page.getAttribute('html','data-tint'),'cinnabar');
+      assert.equal(await page.getAttribute('.sculpture','data-mode'),'glass');
       if (failureMode === 'initial-draw-error') {
         const attemptedCalls = await page.evaluate(() => window.testDrawCalls);
         assert.ok(attemptedCalls > 0, 'Initial render was attempted');
@@ -353,7 +400,7 @@ function localResourcePaths(html) { return [...html.matchAll(/(?:href|src)="([^"
         assert.equal(await page.evaluate(() => window.testDrawCalls), attemptedCalls, 'Failed render must not leave a running animation loop');
       }
       assert.ok(await page.locator('#hero-name').isVisible());
-      await page.locator("#recent-entries h3 a[href*='FlexLoRA']").click();
+      await page.locator("#selected-work .paper-list h3 a[href*='FlexLoRA']").click();
       assert.ok((await page.locator('h1').innerText()).includes('FlexLoRA'));
       assert.deepEqual(errors, []); await context.close();
     }
@@ -377,7 +424,7 @@ function localResourcePaths(html) { return [...html.matchAll(/(?:href|src)="([^"
     const { page, context } = await pageIn();
     await page.goto(origin + '/fixture/blogs/');
     const hrefs = await page.locator('.journal-entry h3 a').evaluateAll(links => links.map(link => link.getAttribute('href')));
-    assert.equal(hrefs.length, 10);
+    assert.equal(hrefs.length, 12);
     for (const href of hrefs) {
       assert.ok(href.startsWith('/fixture/'), href);
       const response = await page.goto(origin + href); assert.equal(response.status(), 200, href);
@@ -402,14 +449,14 @@ function localResourcePaths(html) { return [...html.matchAll(/(?:href|src)="([^"
     await page.keyboard.press('Control+k'); await page.locator('#quick-search').fill('Study Fixture');
     assert.ok((await page.locator('[data-search-link]:visible').first().getAttribute('href')).startsWith('/fixture/'));
     await page.keyboard.press('Escape'); await page.goto(origin + '/fixture/blogs/');
-    assert.equal(await page.locator('.blog-list .journal-entry').count(), 10);
+    assert.equal(await page.locator('.blog-list .journal-entry').count(), 12);
     await page.goto(origin + '/fixture/blogs/life/');
     assert.equal(await page.locator('#life .journal-entry').count(), 5);
     assert.ok((await page.locator('#life').innerText()).includes('Life 1'));
     assert.ok((await page.locator('#life .journal-entry a').evaluateAll(nodes => nodes.map(n => n.getAttribute('href')))).every(link => link.startsWith('/fixture/')));
     await page.goto(origin + '/fixture/blogs/academic/');
-    assert.equal(await page.locator('#academic .journal-entry').count(), 3);
-    assert.ok((await page.locator('#academic h3').allTextContents())[2].includes('FlexLoRA'));
+    assert.equal(await page.locator('#academic .journal-entry').count(), 5);
+    assert.ok((await page.locator('#academic h3').allTextContents())[3].includes('FlexLoRA'));
     for (const [channel, title] of [['study', 'Study Fixture'], ['sharing', 'Sharing Fixture']]) {
       await page.goto(origin + '/fixture/blogs/'); await page.locator(".blog-index a[href$='/blogs/" + channel + "/']").click();
       assert.equal(new URL(page.url()).pathname, '/fixture/blogs/' + channel + '/');

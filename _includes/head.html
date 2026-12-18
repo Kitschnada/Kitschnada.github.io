@@ -1,7 +1,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 {% include seo.html %}
-<meta name="theme-color" content="#050507" id="theme-color">
+<meta name="theme-color" content="#090a0d" id="theme-color">
 <script>
 (function () {
   var root = document.documentElement;
@@ -14,7 +14,15 @@
   root.dataset.theme = theme;
   root.dataset.lang = lang;
   root.lang = lang === 'zh' ? 'zh-CN' : 'en';
-  document.querySelector('#theme-color').content = theme === 'dark' ? '#050507' : '#f5f5f7';
+  document.querySelector('#theme-color').content = theme === 'dark' ? '#090a0d' : '#efeeea';
+  {% if page.homepage %}
+  /* Use the poster if a deferred viewer script fails to load. */
+  document.addEventListener('DOMContentLoaded', function () {
+    var stage = document.querySelector('[data-visual-stage]');
+    if (stage && !stage.dataset.renderer) stage.parentElement.classList.add('scene-static');
+  });
+  {% endif %}
 })();
 </script>
+{% if page.homepage %}<link rel="preload" href="{{ '/assets/fonts/garden/zhuque-core.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>{% endif %}
 <link rel="stylesheet" href="{{ '/assets/css/main.css' | relative_url }}">

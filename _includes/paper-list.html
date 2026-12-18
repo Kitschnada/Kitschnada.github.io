@@ -1,0 +1,27 @@
+{% assign papers = site.publications | sort: 'date' | reverse %}
+{% assign count = include.limit | default: papers.size %}
+<div class="paper-list">
+  {% for paper in papers limit:count %}
+  <article class="journal-entry paper-entry">
+    <div class="paper-info">
+      <p class="entry-meta"><span>{{ paper.venue }}</span><time datetime="{{ paper.date | date_to_xmlschema }}">{{ paper.date | date: "%Y.%m" }}</time></p>
+      <h3 lang="en"><a href="{{ paper.url | relative_url }}">{{ paper.title | escape }}</a></h3>
+      {% include publication-authors.html authors=paper.authors %}
+    </div>
+    <details class="paper-more">
+      <summary aria-label="{{ paper.title | escape }} · 摘要与链接 / Summary and links"><span aria-hidden="true"></span></summary>
+      {% if paper.excerpt_zh %}<p class="entry-excerpt">{% include garden-text.html zh=paper.excerpt_zh en=paper.excerpt %}</p>
+      {% elsif paper.excerpt %}<p class="entry-excerpt">{{ paper.excerpt | strip_html }}</p>{% endif %}
+      {% if paper.art == 'spectra' %}
+      <div class="spectrum-study js-only">
+        <div class="spectrum-bars" aria-hidden="true"></div>
+        <label for="spectrum-scale">{% include garden-text.html zh="示例 · 放大前四个奇异值" en="Demo · Scale the top four singular values" %}</label>
+        <input type="range" id="spectrum-scale" min="1" max="2" step="0.05" value="1.5">
+        <output for="spectrum-scale">1.50×</output>
+      </div>
+      {% endif %}
+      <div class="paper-links">{% include garden-paper-links.html item=paper %}</div>
+    </details>
+  </article>
+  {% else %}{% include garden-empty.html %}{% endfor %}
+</div>

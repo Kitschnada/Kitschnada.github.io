@@ -4,7 +4,10 @@
   <nav class="quick-results" aria-label="搜索结果 / Search results">
     {% for link in site.data.navigation.main %}<a href="{{ link.url | relative_url }}" data-search-link data-search-text="{{ link.title }} {{ link.title_en }}">{% include garden-text.html zh=link.title en=link.title_en %}<span aria-hidden="true">↗</span></a>{% endfor %}
     {% assign searchable = site.posts | concat: site.publications | concat: site.teaching | concat: site.talks | sort: 'date' | reverse %}
-    {% for entry in searchable %}<a href="{{ entry.url | relative_url }}" data-search-link data-search-text="{{ entry.title | escape }}">{{ entry.title }}<span aria-hidden="true">↗</span></a>{% endfor %}
+    {% for entry in searchable %}<a href="{{ entry.url | relative_url }}" data-search-link data-search-text="{{ entry.venue | escape }} {{ entry.date | date: '%Y' }} {{ entry.authors | join: ' ' | escape }}">{{ entry.title }}<span aria-hidden="true">↗</span></a>{% endfor %}
+    {% for project in site.data.projects %}
+      <a href="{{ '/portfolio/' | relative_url }}{% if project.demo == 'media' %}#work-media{% endif %}" data-search-link data-search-text="{{ project.tags | join: ' ' | escape }} {{ project.description | escape }} {{ project.description_en | escape }}">{% include garden-text.html zh=project.title en=project.title_en %}<span aria-hidden="true">↗</span></a>
+    {% endfor %}
     <p id="search-empty" hidden>{% include garden-text.html zh="没有匹配结果" en="No results" %}</p>
   </nav>
 </dialog>

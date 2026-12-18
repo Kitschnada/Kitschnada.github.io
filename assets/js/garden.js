@@ -15,7 +15,7 @@
     }
     if (languageButton) languageButton.setAttribute("aria-label", english() ? "切换为中文" : "Switch to English");
     var meta = document.getElementById("theme-color");
-    if (meta) meta.content = dark ? "#050507" : "#f5f5f7";
+    if (meta) meta.content = dark ? "#090a0d" : "#efeeea";
     var nav = document.getElementById("garden-nav");
     if (nav) nav.setAttribute("aria-label", english() ? "Main navigation" : "主导航");
   }
@@ -32,47 +32,22 @@
   });
   syncLabels();
 
-  var menu = document.querySelector(".menu-toggle");
-  var nav = document.getElementById("garden-nav");
-  var dropdowns = document.querySelectorAll(".nav-dropdown");
-  function closeDropdowns(returnFocus) {
-    dropdowns.forEach(function (dropdown) {
-      if (dropdown.open) {
-        dropdown.open = false;
-        if (returnFocus) dropdown.querySelector("summary").focus();
-      }
-    });
-  }
-  document.addEventListener("click", function (event) {
-    if (!event.target.closest(".nav-dropdown")) closeDropdowns(false);
-  });
-  document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape" && document.querySelector(".nav-dropdown[open]")) {
-      closeDropdowns(true);
-      event.stopImmediatePropagation();
+  // A small illustrative spectrum. Only the first four directions are scaled.
+  var study = document.querySelector(".spectrum-study");
+  if (study) {
+    var scale = study.querySelector("input");
+    var bars = study.querySelector(".spectrum-bars");
+    for (var i = 0; i < 24; i++) {
+      var bar = document.createElement("span");
+      bar.style.height = (48 / Math.pow(1+i*.44, .96))+"%";
+      bars.appendChild(bar);
     }
-  });
-  function closeMenu(returnFocus) {
-    if (!menu || !nav) return;
-    nav.classList.remove("is-open");
-    closeDropdowns(false);
-    menu.setAttribute("aria-expanded", "false");
-    if (returnFocus) menu.focus();
-  }
-  if (menu && nav) {
-    menu.addEventListener("click", function () {
-      var open = menu.getAttribute("aria-expanded") !== "true";
-      menu.setAttribute("aria-expanded", String(open));
-      nav.classList.toggle("is-open", open);
-    });
-    nav.addEventListener("click", function (event) { if (event.target.closest("a")) closeMenu(false); });
-    document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && menu.getAttribute("aria-expanded") === "true") closeMenu(true);
-    });
-    document.addEventListener("click", function (event) {
-      if (!event.target.closest(".header-right")) closeMenu(false);
-    });
-    window.addEventListener("resize", function () { if (window.innerWidth > 760) closeMenu(false); });
+    function rescale() {
+      study.style.setProperty("--gain", scale.value);
+      study.querySelector("output").value = Number(scale.value).toFixed(2)+"×";
+    }
+    scale.addEventListener("input", rescale);
+    rescale();
   }
 
   document.querySelectorAll("[data-copy]").forEach(function (button) {
